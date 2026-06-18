@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>佳句與時鐘日曆</title>
+    <style>
+        /* 基礎設定 */
+        body {
+            font-family: "Microsoft JhengHei", sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #2c3e50; /* 背景改用深灰色 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* 左右兩欄的容器 */
+        .container {
+            display: flex;
+            width: 100%;
+            max-width: 900px;
+            background: transparent;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        /* 左邊區塊（中文佳句） */
+        .left-box {
+            flex: 1;
+            padding: 40px;
+            background-color: #4a3525; /* 佳句區塊背景改深棕色 */
+            color: #f5f5f5;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            min-height: 350px;
+        }
+        .left-box h2 {
+            margin-bottom: 20px;
+            border-bottom: 2px solid #d35400;
+            padding-bottom: 10px;
+            font-size: 22px;
+            letter-spacing: 2px;
+            color: #f39c12;
+        }
+        .quote-container {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            flex-grow: 1;
+        }
+        .quote {
+            font-size: 20px;
+            line-height: 1.8;
+            font-weight: bold;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 1;
+        }
+        .quote.fade {
+            opacity: 0;
+        }
+
+        /* 右邊區塊（日曆與傳統時鐘） */
+        .right-box {
+            flex: 1;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #fcf3cf; /* 右邊區塊背景改淺黃色 */
+        }
+
+        /* 傳統圓形時鐘樣式（載入真實 cloud.jpg 並加上淡化遮罩） */
+        .clock {
+            width: 180px;
+            height: 180px;
+            border: 6px solid #333;
+            border-radius: 50%;
+            position: relative;
+            margin-bottom: 20px;
+            
+            /* 疊加一層 70% 透明度的白色（rgba 255,255,255,0.7）來淡化真實圖片 */
+            background: linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0.7)), url('cloud.jpg');
+            background-size: cover;
+            background-position: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+        }
+        /* 時鐘中心點 */
+        .clock::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: #e74c3c;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+        /* 指針通用樣式 */
+        .hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom;
+            background: #333;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            z-index: 5;
+        }
+        .hour-hand { width: 6px; height: 45px; margin-left: -3px; }
+        .min-hand { width: 4px; height: 65px; margin-left: -2px; }
+        .sec-hand { width: 2px; height: 75px; margin-left: -1px; background: #e74c3c; }
+
+        /* 時鐘刻度數字 */
+        .clock-number {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            text-align: center;
+            line-height: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #2c3e50;
+            z-index: 2;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.9);
+        }
+        /* 計算 12 個數字的固定定位點 */
+        .n12 { top: 5px; left: 80px; }
+        .n1  { top: 15px; left: 118px; }
+        .n2  { top: 43px; left: 145px; }
+        .n3  { top: 80px; right: 5px; }
+        .n4  { bottom: 43px; left: 145px; }
+        .n5  { bottom: 15px; left: 118px; }
+        .n6  { bottom: 5px; left: 80px; }
+        .n7  { bottom: 15px; left: 42px; }
+        .n8  { bottom: 43px; left: 15px; }
+        .n9  { top: 80px; left: 5px; }
+        .n10 { top: 43px; left: 15px; }
+        .n11 { top: 15px; left: 42px; }
+
+        /* 數字時鐘樣式 */
+        .digital-clock {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.05);
+            padding: 5px 15px;
+            border-radius: 20px;
+            letter-spacing: 1px;
+        }
+
+        /* 日曆樣式（載入真實 beauty.jpg 並加上淡化遮罩） */
+        .calendar {
+            text-align: center;
+            border: 2px solid #7f6c11;
+            border-radius: 8px;
+            width: 160px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            position: relative;
+        }
+        .cal-month {
+            background-color: #c0392b;
+            color: white;
+            padding: 5px 0;
+            font-weight: bold;
+            font-size: 14px;
+            position: relative;
+            z-index: 2;
+        }
+        /* 日曆下半部容器：疊加 beauty.jpg 背景與白色淡化塗層 */
+        .cal-body {
+            position: relative;
+            padding: 15px 0;
+            
+            /* 疊加一層 75% 透明度的白色（rgba 255,255,255,0.75）來淡化真實風景圖 */
+            background: linear-gradient(rgba(255,255,255,0.5), rgba(255,255,255,0.5)), url('beauty.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .cal-date {
+            font-size: 48px;
+            font-weight: bold;
+            color: #2c3e50;
+            line-height: 1;
+            margin-bottom: 5px;
+            text-shadow: 1px 1px 1px rgba(255,255,255,0.9);
+        }
+        .cal-day {
+            font-size: 14px;
+            color: #333;
+            font-weight: bold;
+            text-shadow: 1px 1px 1px rgba(255,255,255,0.9);
+        }
+
+        /* 手機板自動變成上下排列 */
+        @media (max-width: 600px) {
+            .container { flex-direction: column; }
+            .left-box, .right-box { padding: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        
+        <div class="left-box">
+            <h2>精選佳句</h2>
+            <div class="quote-container">
+                <p class="quote" id="quote-display">正在載入佳句...</p>
+            </div>
+        </div>
+
+        <div class="right-box">
+            
+            <div class="clock">
+                <div class="clock-number n12">12</div>
+                <div class="clock-number n1">1</div>
+                <div class="clock-number n2">2</div>
+                <div class="clock-number n3">3</div>
+                <div class="clock-number n4">4</div>
+                <div class="clock-number n5">5</div>
+                <div class="clock-number n6">6</div>
+                <div class="clock-number n7">7</div>
+                <div class="clock-number n8">8</div>
+                <div class="clock-number n9">9</div>
+                <div class="clock-number n10">10</div>
+                <div class="clock-number n11">11</div>
+
+                <div class="hand hour-hand" id="hour"></div>
+                <div class="hand min-hand" id="min"></div>
+                <div class="hand sec-hand" id="sec"></div>
+            </div>
+
+            <div class="digital-clock" id="digital-clock">00:00:00</div>
+
+            <div class="calendar">
+                <div class="cal-month" id="cal-month">1 月</div>
+                <div class="cal-body">
+                    <div class="cal-date" id="cal-date">1</div>
+                    <div class="cal-day" id="cal-day">星期一</div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // 內建 100 句嚴選中文名言佳句庫
+        const quotes = [
+            "當你真心渴望某樣東西時，整個宇宙都會聯合起來幫助你完成。",
+            "永不放棄，否則對不起走過的路，吃過的苦。",
+            "生命不在於活得長與短，而在於頓悟的早與晚。",
+            "成功不是終點，失敗也不是末日，唯有持續前進的勇氣才是真實的。",
+            "偉大的作品不是靠力量，而是靠堅持來完成的。",
+            "只有在前進中，你才會看清未來的路。",
+            "如果你想走到前方，就別再看著過去的陰影。",
+            "不要為模糊不清的未來擔憂，只為清清楚楚的現在努力。",
+            "所有的起點，都是從決定嘗試的那一刻開始的。",
+            "生命像騎自行車，為了保持平衡，你必須不斷前進。",
+            "今天付出的努力，是為明天的美好生活鋪路。",
+            "命運掌握在自己手中，而不是別人的嘴裡。",
+            "最暗的夜，才能看見最閃亮的星點。",
+            "你可以被打敗，但絕對不能被擊倒。",
+            "把手握緊，裡面什麼也沒有；把手張開，你得到的是一切。",
+            "卓越不是一種行為，而是一種習慣。",
+            "機會是留給準備好的人，而不是留給只會等待的人。",
+            "昨天的歷史，明天的謎團，今天是上天的禮物。",
+            "每一次的跌倒，都是為了下次能跳得更高。",
+            "真正重要的東西，用眼睛是看不見的，必須用靈魂體會。",
+            "生活不是等待暴風雨過去，而是學會在雨中跳舞。",
+            "別在最該奮鬥的年紀，選擇了安逸。",
+            "沒有完美的起點，只有不斷完美的過程。",
+            "只要心向陽光，日子便不會有陰霾。",
+            "你的時間有限，所以不要為別人而活。",
+            "做你想做的人，這才是不枉此生的真諦。",
+            "複雜的事情簡單做，簡單的事情重複做，重複的事情用心做。",
+            "挫折是成長的最佳養分，熬過去就是你的。",
+            "唯有自律，才能獲得真正的自由。",
+            "not因為看到了希望才堅持，而是因為堅持了才看到希望。",
+            "夢想不會逃跑，逃跑的永遠是自己。",
+            "每一次努力的背後，必有加倍的賞賜。",
+            "與其詛咒黑暗，不如點亮一支蠟燭。",
+            "成功是一步步走出來的，而不是一步跳過去的。",
+            "我們無法改變風向，但可以調整風帆的方向。",
+            "心態決定高度，格局決定結局。",
+            "不要讓昨天的遺憾，佔用今天的心思。",
+            "既然選擇了遠方，便只顧風雨兼程。",
+            "幸福不是擁有的多，而是計較的少。",
+            "人生的價值，是在於你貢獻了什麼，而不是索取了什麼。",
+            "所謂的光輝歲月，並不是以後閃耀的日子，而是無人問津時你對夢想的偏執。",
+            "沒有人能回到過去重新開始，但誰都可以從現在開始書寫結局。",
+            "你的努力，時間都看得到。",
+            "走自己的路，讓別人去說吧。",
+            "不為失敗找藉口，只為成功找方法。",
+            "人生最精彩的不是實現夢想的瞬間，而是堅持夢想的過程。",
+            "只有經歷過地獄般的磨練，才能煉出創造天堂的力量。",
+            "無論你覺得自己行還是不行，你都是對的。",
+            "行動是治癒恐懼的良藥，而猶豫、拖延將不斷滋養恐懼。",
+            "最困難之時，就是我們離成功不遠之日。",
+            "沒有一種不透過蔑視、忍受和奮鬥就可以征服的命運。",
+            "每一個不曾起舞的日子，都是對生命的辜負。",
+            "凡是過往，皆為序章。",
+            "你要悄悄努力，然後驚艷所有人。",
+            "哪怕只有百分之一的希望，也要付出百分之百的努力。",
+            "大膽嘗試是成功的一半。",
+            "不要羨慕別人的光芒，你也可以是自己的太陽。",
+            "少點抱怨，多點行動，命運自然會對你微笑。",
+            "既然太陽每天都升起，我們就沒有理由不微笑。",
+            "生活是一面鏡子，你對它笑，它就對你笑。",
+            "人最大的敵人往往是自己，戰勝自己就無所畏懼。",
+            "不經一番寒徹骨，焉得梅花撲鼻香。",
+            "世界上最快樂的事，莫過於為理想而奮鬥。",
+            "知識改變命運，奮鬥成就未來。",
+            "每一次的精進，都是在遇見更好的自己。",
+            "在最深的絕望裡，遇見最美麗的風景。",
+            "既然天無絕人之路，那就勇敢地闖出一條路。",
+            "志當存高遠，行當落凡塵。",
+            "靠山山會倒，靠水水會流，靠自己永遠不倒。",
+            "如果你不給自己設限，世界上就沒有能限制你發揮的藩籬。",
+            "千里之行，始於足下。",
+            "當你停下腳步的時候，不要忘記別人還在奔跑。",
+            "雖然過去不能改變，但未來可以由你決定。",
+            "用寬容的心對待世界，用嚴格的心對待自己。",
+            "善待生活中的每一個偶然，那都是命運的恩賜。",
+            "寧可辛苦一陣子，不要辛苦一輩子。",
+            "與其羨慕別人的成就，不如自己開始起跑。",
+            "平凡的腳步也可以走完偉大的行程。",
+            "成功的人背後都有著不為人知的堅持。",
+            "時間是公平的，它給每個人都是二十四個小時。",
+            "只要你還有夢想，就沒有任何事能難倒你。",
+            "學會對自己負責，那是成長的第一步。",
+            "把今天的事情做好，明天自然會迎刃而解。",
+            "勇敢不是不害怕，而是害怕卻依然向前邁進。",
+            "沒有汗水，就沒有成功的淚水。",
+            "任何限制，都是從自己的內心開始的。",
+            "想要看見彩虹，就必須忍受風雨。",
+            "你的能力比你想像的還要強大許多。",
+            "目標是前進的燈塔，沒有目標就容易迷失。",
+            "每一次失敗都是一塊墊腳石，讓你離成功更近一步。",
+            "每天進步一點點，長久下來就是巨大的飛躍。",
+            "生活不一定完美，但你可以選擇讓它充滿意義。",
+            "做一個溫暖的人，溫暖自己，也照亮別人。",
+            "專注於你的目標，噪音自然會消失。",
+            "只要路是對的，就不怕路遠。",
+            "用行動證明自己，而不是用言語辯解。",
+            "不放棄希望，奇蹟就可能在下一秒發生。",
+            "心懷感恩，生命中的幸福就會越來越多。",
+            "人生就像一場馬拉松，贏在最後才是真正的贏家。",
+            "活在當下，珍惜眼前，用心感受生命的每一刻。"
+        ];
+
+        const quoteDisplay = document.getElementById('quote-display');
+
+        function changeQuote() {
+            quoteDisplay.classList.add('fade'); 
+            
+            setTimeout(() => {
+                const randomIndex = Math.floor(Math.random() * quotes.length);
+                quoteDisplay.innerText = `「${quotes[randomIndex]}」`;
+                quoteDisplay.classList.remove('fade'); 
+            }, 500); 
+        }
+
+        setInterval(changeQuote, 60000);
+        changeQuote(); 
+
+        // --- 時鐘與日曆核心邏輯 ---
+        const hourHand = document.getElementById('hour');
+        const minHand = document.getElementById('min');
+        const secHand = document.getElementById('sec');
+        const digitalClock = document.getElementById('digital-clock');
+
+        function updateTimeAndClock() {
+            const now = new Date(); 
+            const seconds = now.getSeconds();
+            const minutes = now.getMinutes();
+            const hours = now.getHours();
+
+            const secDegrees = (seconds / 60) * 360;
+            const minDegrees = ((minutes / 60) * 360) + ((seconds / 60) * 6);
+            const hourDegrees = ((hours % 12 / 12) * 360) + ((minutes / 60) * 30);
+
+            secHand.style.transform = `rotate(${secDegrees}deg)`;
+            minHand.style.transform = `rotate(${minDegrees}deg)`;
+            hourHand.style.transform = `rotate(${hourDegrees}deg)`;
+
+            const displayHours = String(hours).padStart(2, '0');
+            const displayMinutes = String(minutes).padStart(2, '0');
+            const displaySeconds = String(seconds).padStart(2, '0');
+            digitalClock.innerText = `${displayHours}:${displayMinutes}:${displaySeconds}`;
+        }
+
+        function updateCalendar() {
+            const now = new Date();
+            const months = ['1 月', '2 月', '3 月', '4 月', '5 月', '6 月', '7 月', '8 月', '9 月', '10 月', '11 月', '12 月'];
+            const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+
+            document.getElementById('cal-month').innerText = months[now.getMonth()];
+            document.getElementById('cal-date').innerText = now.getDate();
+            document.getElementById('cal-day').innerText = days[now.getDay()];
+        }
+
+        setInterval(updateTimeAndClock, 1000);
+        updateTimeAndClock();
+        updateCalendar();
+    </script>
+
+</body>
+</html>
